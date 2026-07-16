@@ -1,0 +1,38 @@
+# =====================================================================
+# PostgreSQL - Nodo para Replicación Lógica
+# =====================================================================
+# Copiar esta carpeta completa a cada PC.
+# Antes de levantar, editar el archivo .env para configurar:
+#   - NODE_NAME: nombre único del nodo (ej: pc1, pc2, pc3, pc4)
+#   - PG_PORT: puerto expuesto en el host (por defecto 5432)
+# =====================================================================
+
+services:
+  postgres:
+    image: postgres:${PG_VERSION:-16}
+    container_name: pg_${NODE_NAME:-nodo}
+    hostname: pg_${NODE_NAME:-nodo}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin123}
+      POSTGRES_DB: ${POSTGRES_DB:-practica_replicacion}
+    ports:
+      - "${PG_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./config/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./config/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./init/init-schema.sql:/docker-entrypoint-initdb.d/01-init-schema.sql:ro
+    command: >
+      postgres
+        -c config_file=/etc/postgresql/postgresql.conf
+        -c hba_file=/etc/postgresql/pg_hba.conf
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admin} -d ${POSTGRES_DB:-practica_replicacion}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pg_data:
